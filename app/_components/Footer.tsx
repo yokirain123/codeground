@@ -42,7 +42,6 @@ export default function Footer() {
     {
       title: t("CodeQuest"),
       links: [
-        { label: t("About"), href: "/about" },
         { label: t("FAQ"), href: "/faq" },
         { label: t("Contact"), href: "/contact" },
       ],

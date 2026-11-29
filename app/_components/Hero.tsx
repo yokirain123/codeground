@@ -506,7 +506,7 @@ export default function Hero() {
               />
 
               <p className="mt-3 hidden font-pixel text-xs uppercase tracking-[0.18em] text-white/35 sm:block">
-                {t("Click the dialogue to reveal the full message")}
+                {t("Keep going!")}
               </p>
 
               <motion.span

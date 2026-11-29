@@ -20,7 +20,6 @@ export const ukMessages = {
   Friends: "Друзі",
   Achievements: "Досягнення",
   CodeQuest: "CodeQuest",
-  About: "Про проєкт",
   FAQ: "FAQ",
   Resources: "Матеріали",
   "Cheat Sheets": "Шпаргалки",
@@ -64,8 +63,8 @@ export const ukMessages = {
   "ACTIVE QUEST": "АКТИВНИЙ КВЕСТ",
   "Journey progress": "Прогрес подорожі",
   "Token, the Quest Master": "Token, Майстер квестів",
-  "Click the dialogue to reveal the full message":
-    "Натисни на діалог, щоб одразу відкрити весь текст",
+  "Keep going!":
+    "Так тримати!",
   "Your journey": "Твоя подорож",
   How: "Як",
   works: "працює",
