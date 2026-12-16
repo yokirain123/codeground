@@ -74,7 +74,7 @@ export async function validateExerciseWithOpenAI({
   const model =
     process.env.OPENAI_VALIDATION_MODEL ??
     process.env.OPENAI_EXERCISE_MODEL ??
-    "gpt-5-mini";
+    "gpt-6.1-terra";
 
   const response = await openai.responses.parse({
     model,

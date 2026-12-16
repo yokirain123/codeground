@@ -259,9 +259,9 @@ DATABASE_URL=
 
 # OpenAI — required for AI generation, Refactor Lab, and Error Decoder
 OPENAI_API_KEY=
-OPENAI_EXERCISE_MODEL=gpt-5-mini
-OPENAI_VALIDATION_MODEL=gpt-5-mini
-OPENAI_LABS_MODEL=gpt-5-mini
+OPENAI_EXERCISE_MODEL=gpt-6.1-terra
+OPENAI_VALIDATION_MODEL=gpt-6.1-terra
+OPENAI_LABS_MODEL=gpt-6.1-terra
 
 # Judge0 — required for server-side code execution
 JUDGE0_API_URL=https://ce.judge0.com
@@ -618,9 +618,9 @@ DATABASE_URL=
 
 # OpenAI — для AI-генерації, Refactor Lab та Error Decoder
 OPENAI_API_KEY=
-OPENAI_EXERCISE_MODEL=gpt-5-mini
-OPENAI_VALIDATION_MODEL=gpt-5-mini
-OPENAI_LABS_MODEL=gpt-5-mini
+OPENAI_EXERCISE_MODEL=gpt-6.1-terra
+OPENAI_VALIDATION_MODEL=gpt-6.1-terra
+OPENAI_LABS_MODEL=gpt-6.1-terra
 
 # Judge0 — для серверного виконання коду
 JUDGE0_API_URL=https://ce.judge0.com

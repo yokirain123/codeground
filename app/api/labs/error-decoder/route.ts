@@ -82,7 +82,7 @@ export async function POST(request: Request) {
     }
 
     const openai = getOpenAIClient();
-    const model = process.env.OPENAI_LABS_MODEL ?? "gpt-5-mini";
+    const model = process.env.OPENAI_LABS_MODEL ?? "gpt-6.1-terra";
     const response = await openai.responses.parse({
       model,
       store: false,
