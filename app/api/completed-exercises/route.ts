@@ -17,6 +17,7 @@ import {
 import { validateExerciseWithOpenAI } from "@/lib/server/validateExerciseWithOpenAI";
 
 interface CompleteExerciseBody {
+  locale?: unknown;
   courseId?: unknown;
   chapterId?: unknown;
   exerciseSlug?: unknown;
@@ -528,6 +529,7 @@ export async function POST(request: Request) {
       );
     }
 
+    let aiFeedback: string | undefined;
     if (!alreadyCompleted) {
       const deterministicValidation =
         validateExerciseSubmission({
@@ -538,11 +540,12 @@ export async function POST(request: Request) {
             exerciseDefinition.validationRegex,
         });
 
-      if (!deterministicValidation.valid) {
+      if (!deterministicValidation.valid && !deterministicValidation.patternMismatch) {
         return NextResponse.json(
           {
             completed: false,
             validationPassed: false,
+            stage: "rules",
             error: deterministicValidation.message,
           },
           { status: 422 },
@@ -558,6 +561,8 @@ export async function POST(request: Request) {
       try {
         aiValidation =
           await validateExerciseWithOpenAI({
+            locale: body.locale === "uk" ? "uk" : "en",
+            patternMismatch: !!deterministicValidation.patternMismatch,
             exerciseName:
               exerciseDefinition.exerciseName,
             task: exerciseDefinition.task,
@@ -575,10 +580,17 @@ export async function POST(request: Request) {
           error,
         );
 
+        if (!deterministicValidation.valid) {
+          return NextResponse.json({
+            completed: false, validationPassed: false, stage: "rules",
+            aiUnavailable: true, error: deterministicValidation.message,
+          }, { status: 422 });
+        }
         return NextResponse.json(
           {
             completed: false,
             validationPassed: false,
+            stage: "unavailable",
             error:
               "The AI validator is temporarily unavailable. No XP was awarded. Please try again.",
           },
@@ -586,14 +598,17 @@ export async function POST(request: Request) {
         );
       }
 
-      if (!aiValidation.valid) {
+      aiFeedback = aiValidation.feedback;
+      if (!deterministicValidation.valid || !aiValidation.valid) {
         return NextResponse.json(
           {
             completed: false,
             validationPassed: false,
             starterCodeAlreadySolves:
               aiValidation.starterCodeAlreadySolves,
-            error: aiValidation.feedback,
+            stage: aiValidation.starterCodeAlreadySolves ? "starter"
+              : deterministicValidation.valid ? "ai" : "rule-guidance",
+            error: aiFeedback,
           },
           {
             status:
@@ -650,7 +665,8 @@ export async function POST(request: Request) {
       {
         completed: true,
         validationPassed: true,
-        aiValidationPassed: true,
+        aiValidationPassed: aiFeedback ? true : undefined,
+        aiFeedback,
         alreadyCompleted: wasAlreadyCompleted,
         completion: completion ?? null,
         xpEarned: wasAlreadyCompleted

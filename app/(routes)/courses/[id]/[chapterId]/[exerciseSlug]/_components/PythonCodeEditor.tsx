@@ -113,6 +113,7 @@ export default function PythonCodeEditor({
   const stdinRef = useRef(stdin);
 
   const {
+    review,
     completeExercise,
     isChecking,
     isCompleting,
@@ -457,6 +458,7 @@ export default function PythonCodeEditor({
 
         <footer className="flex shrink-0 justify-end border-t border-[#899DFF]/25 bg-[#10152A] px-4 py-3">
           <CompleteExerciseButton
+              review={review}
             isChecking={isChecking}
             isCompleting={isCompleting}
             isCompleted={isCompleted}

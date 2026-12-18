@@ -7,7 +7,15 @@ import { toast } from "sonner";
 
 import { useI18n } from "@/components/i18n/I18nProvider";
 
+export interface Review {
+  stage: "rules" | "ai" | "rule-guidance" | "starter" | "unavailable" | "passed";
+  message: string;
+  aiUnavailable?: boolean;
+}
 interface CompletionResponse {
+  stage?: Review["stage"];
+  aiFeedback?: string;
+  aiUnavailable?: boolean;
   alreadyCompleted?: boolean;
   error?: string;
   xpEarned?: number;
@@ -45,13 +53,14 @@ function normalizeParameter(value: string | string[] | undefined) {
 export function useExerciseCompletion(
   onCompletionChange?: (isCompleted: boolean) => void,
 ) {
-  const { t, formatNumber, translateMessage } = useI18n();
+  const { locale, t, formatNumber, translateMessage } = useI18n();
   const params = useParams<{
     id: string;
     chapterId: string;
     exerciseSlug: string;
   }>();
 
+  const [review, setReview] = useState<(Review & { key: string }) | null>(null);
   const [isCompleting, setIsCompleting] = useState(false);
   const [completionState, setCompletionState] = useState<CompletionState>({
     requestKey: null,
@@ -150,12 +159,14 @@ export function useExerciseCompletion(
     }
 
     try {
+      setReview(null);
       setIsCompleting(true);
 
       const response = await fetch("/api/completed-exercises", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+  locale,
   courseId,
   chapterId,
   exerciseSlug,
@@ -168,12 +179,22 @@ export function useExerciseCompletion(
 
       const data = (await response.json()) as CompletionResponse;
 
+      if (!response.ok && data.stage && data.error) {
+        setReview({
+          key: requestKey, stage: data.stage, aiUnavailable: data.aiUnavailable,
+          message: data.stage === "rules" ? translateMessage(data.error) : data.error,
+        });
+        return;
+      }
       if (!response.ok) {
         throw new Error(
           translateMessage(data.error || t("Failed to complete exercise")),
         );
       }
 
+      if (data.aiFeedback && !data.alreadyCompleted) {
+        setReview({ key: requestKey, stage: "passed", message: data.aiFeedback });
+      }
       setCompletionState({ requestKey, isCompleted: true });
       onCompletionChange?.(true);
 
@@ -202,6 +223,7 @@ export function useExerciseCompletion(
   };
 
   return {
+    review: review?.key === requestKey ? review : null,
     completeExercise,
     isChecking,
     isCompleting,

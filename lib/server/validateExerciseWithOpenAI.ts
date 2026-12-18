@@ -14,6 +14,8 @@ const AiExerciseValidationSchema = z.object({
 });
 
 interface ValidateExerciseWithOpenAIInput {
+  locale: "uk" | "en";
+  patternMismatch: boolean;
   exerciseName: string;
   task: string;
   expectedOutput: string;
@@ -56,11 +58,17 @@ Rules:
   conditions, loops, collections, functions, files or classes.
 - executionOutput and stdin are supporting evidence only. Confirm that the code
   could actually produce the claimed output.
-- feedback must be one or two short, student-friendly sentences.
+- feedback: plain text, two short sentences. On failure, identify one concrete
+  mismatch with the task (refer to the student's expression if relevant),
+  then suggest one debugging step or guiding question. No replacement code,
+  final answer, grades, XP, links, markdown or claims you ran the program.
+  On success explain why the logic meets the task.
 - Do not reveal the complete solution.
 `;
 
 export async function validateExerciseWithOpenAI({
+  locale,
+  patternMismatch,
   exerciseName,
   task,
   expectedOutput,
@@ -83,7 +91,11 @@ export async function validateExerciseWithOpenAI({
     input: [
       {
         role: "system",
-        content: SYSTEM_INSTRUCTIONS,
+        content: SYSTEM_INSTRUCTIONS +
+          (locale === "uk" ? "\nWrite feedback in Ukrainian." : "\nWrite feedback in English.") +
+          (patternMismatch
+            ? "\nA separate structural rule failed. Give guidance only. If the logic looks correct, suggest checking the required construct or reporting a rule mismatch. Do not invent an error or announce acceptance."
+            : ""),
       },
       {
         role: "user",
@@ -113,7 +125,7 @@ export async function validateExerciseWithOpenAI({
 
   const result = response.output_parsed;
 
-  if (!result) {
+  if (!result || !result.feedback.trim()) {
     throw new Error("OpenAI did not return exercise validation data");
   }
 
@@ -122,6 +134,7 @@ export async function validateExerciseWithOpenAI({
       valid: false,
       starterCodeAlreadySolves: true,
       feedback:
+        locale === "uk" ? "Початковий код уже виконує завдання. Повідом адміністратора про цю вправу." :
         "This exercise's starter code already contains the solution. No XP was awarded. Ask an admin to regenerate this exercise.",
     };
   }

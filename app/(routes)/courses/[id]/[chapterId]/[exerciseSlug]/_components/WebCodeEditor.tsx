@@ -26,6 +26,7 @@ interface WebCodeEditorProps {
 }
 
 interface EditorActionsProps {
+  review: ReturnType<typeof useExerciseCompletion>["review"];
   completeExercise: (files: Record<string, string>) => Promise<void>;
   isChecking: boolean;
   isCompleting: boolean;
@@ -56,6 +57,7 @@ function usePanelOrientation(): PanelOrientation {
 }
 
 function EditorActions({
+  review,
   completeExercise,
   isChecking,
   isCompleting,
@@ -66,6 +68,7 @@ function EditorActions({
   return (
     <footer className="flex shrink-0 justify-end border-t border-[#899DFF]/25 bg-[#10152A] px-4 py-3">
       <CompleteExerciseButton
+              review={review}
         isChecking={isChecking}
         isCompleting={isCompleting}
         isCompleted={isCompleted}
@@ -91,7 +94,7 @@ export default function WebCodeEditor({
 }: WebCodeEditorProps) {
   const { t } = useI18n();
   const panelOrientation = usePanelOrientation();
-  const { completeExercise, isChecking, isCompleting, isCompleted } =
+  const { review, completeExercise, isChecking, isCompleting, isCompleted } =
     useExerciseCompletion(onCompletionChange);
 
   const files = useMemo(
@@ -185,6 +188,7 @@ export default function WebCodeEditor({
                 </div>
 
                 <EditorActions
+                  review={review}
                   completeExercise={completeExercise}
                   isChecking={isChecking}
                   isCompleting={isCompleting}

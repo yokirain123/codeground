@@ -2,6 +2,7 @@ export type SubmissionFiles = Record<string, string>;
 
 interface ValidationResult {
   valid: boolean;
+  patternMismatch?: boolean;
   message: string;
 }
 
@@ -156,6 +157,7 @@ export function validateExerciseSubmission({
   if (!validationTargets.some((code) => validationPattern.test(code))) {
     return {
       valid: false,
+      patternMismatch: true,
       message:
         "The code does not meet the exercise requirements yet. Check the task and try again.",
     };

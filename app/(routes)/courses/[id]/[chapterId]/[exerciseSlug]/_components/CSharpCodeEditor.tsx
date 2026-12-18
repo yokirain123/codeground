@@ -175,7 +175,7 @@ export default function CSharpCodeEditor({
   const isRunningRef = useRef(false);
   const suppressEditorChangeRef = useRef(false);
 
-  const { completeExercise, isChecking, isCompleting, isCompleted } =
+  const { review, completeExercise, isChecking, isCompleting, isCompleted } =
     useExerciseCompletion(onCompletionChange);
 
   const applyEditorDiagnostics = useCallback((items: CompilerDiagnostic[]) => {
@@ -571,6 +571,7 @@ export default function CSharpCodeEditor({
             </Button>
 
             <CompleteExerciseButton
+              review={review}
               isChecking={isChecking}
               isCompleting={isCompleting}
               isCompleted={isCompleted}
