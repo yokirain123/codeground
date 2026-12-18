@@ -96,6 +96,15 @@ function starterCodeWasChanged(
     return true;
   }
 
+  // Ignore Sandpack's generated entry points when comparing starter files.
+  const original = new Set(starterEntries.map(([name]) => normalizeFilename(name)));
+  if (Object.entries(files).some(([path, code]) =>
+    !original.has(path) &&
+    /^\/[^/]+\.(?:[jt]sx?|css|html|json|mjs)$/i.test(path) &&
+    !/^\/(?:index\.(?:html|[jt]sx?)|public\/index\.html|package\.json|styles\.css|App\.[jt]sx?)$/i.test(path) &&
+    normalizeCode(code).length > 0
+  )) return true;
+
   return starterEntries.some(([rawFilename, starterFileCode]) => {
     const filename = normalizeFilename(rawFilename);
     const submittedCode = files[filename];

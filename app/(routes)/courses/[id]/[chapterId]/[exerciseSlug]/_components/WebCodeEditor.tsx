@@ -56,6 +56,66 @@ function usePanelOrientation(): PanelOrientation {
   return orientation;
 }
 
+function NewFile() {
+  const { sandpack } = useSandpack();
+  const { locale } = useI18n();
+  const uk = locale === "uk";
+  const [name, setName] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState("");
+
+  useEffect(() => {
+    if (pending && sandpack.files[pending]) {
+      sandpack.openFile(pending);
+      setPending("");
+    }
+  }, [pending, sandpack]);
+
+  if (name === null) {
+    return (
+      <div className="flex shrink-0 justify-end border-b border-[#899DFF]/25 bg-[#10152A] px-3">
+        <button type="button" className="py-2 font-pixel text-lg text-[#FFD400] hover:underline"
+          onClick={() => { setName(""); setError(""); }}>
+          + {uk ? "Новий файл" : "New file"}
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <form className="shrink-0 bg-[#10152A] p-2 text-sm" onSubmit={(event) => {
+      event.preventDefault();
+      const filename = name.trim();
+      const path = "/" + filename;
+      const paths = Object.keys(sandpack.files);
+      if (!/^[\p{L}\d_$-][\p{L}\d_$.-]*\.(?:[jt]sx?|css|html|json|mjs)$/iu.test(filename)
+          || filename.includes("..") || filename.length > 100
+          || /^(package|tsconfig|jsconfig|sandbox\.config)\.json$/i.test(filename)) {
+        setError(uk ? "Вкажи назву без папок, наприклад PlayerCard.js" : "Use a root filename like PlayerCard.js");
+      } else if (paths.some(p => normalizeFilename(p).toLowerCase() === path.toLowerCase())) {
+        setError(uk ? "Такий файл уже існує" : "File already exists");
+      } else if (paths.length >= 20) {
+        setError(uk ? "Ліміт: 20 файлів" : "Limit: 20 files");
+      } else {
+        sandpack.addFile(path, "");
+        setPending(path);
+        setName(null);
+      }
+    }}>
+      <div className="flex flex-wrap items-center gap-2">
+        <input autoFocus value={name} placeholder="PlayerCard.js"
+          aria-label={uk ? "Назва файлу" : "File name"}
+          className="min-w-0 flex-1 basis-32 border border-[#899DFF] bg-[#07080C] px-2 py-2 text-white"
+          onChange={e => { setName(e.target.value); setError(""); }}
+          onKeyDown={e => { if (e.key === "Escape") setName(null); }} />
+        <button type="submit" className="bg-[#FFD400] px-3 py-2 text-black">{uk ? "Створити" : "Create"}</button>
+        <button type="button" className="p-2 text-white" onClick={() => setName(null)}>{uk ? "Скасувати" : "Cancel"}</button>
+      </div>
+      {error && <p role="alert" className="mt-1 text-red-300">{error}</p>}
+    </form>
+  );
+}
+
 function EditorActions({
   review,
   completeExercise,
@@ -175,11 +235,12 @@ export default function WebCodeEditor({
   className="h-full min-h-0 min-w-0 overflow-hidden"
 >
               <div className="flex h-full min-h-0 flex-col overflow-hidden">
+                <NewFile />
                 <div className="min-h-0 flex-1 overflow-hidden">
                   <SandpackCodeEditor
                     extensions={[autocompletion({ activateOnTyping: true })]}
                     initMode="immediate"
-                    showTabs={visibleFiles.length > 1}
+                    showTabs
                     showLineNumbers
                     showInlineErrors
                     wrapContent={false}
