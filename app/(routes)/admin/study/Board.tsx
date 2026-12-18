@@ -14,7 +14,7 @@ function download(name:string,data:unknown){
  const a=document.createElement("a");a.href=url;a.download=name+(typeof data==="string"?".csv":".json");a.click()
  setTimeout(()=>URL.revokeObjectURL(url),1000)
 }
-type Draft=Awaited<ReturnType<typeof generate>>
+type Draft=Extract<Awaited<ReturnType<typeof generate>>,{ok:true}>['draft']
 type Save={queue:Case[],rows:Row[],started?:string,drafts?:Draft[]}
 function check(s:Save){
  if(!Array.isArray(s.queue)||!Array.isArray(s.rows)||s.queue.length>50||s.queue.length%5||s.rows.length>s.queue.length)throw Error()
@@ -44,10 +44,11 @@ export default function Board({items}:{items:{id:number,title:string,course:numb
  const [picked,pick]=useState<number[]>([])
  const [loaded,load]=useState(false)
  const [warning,warn]=useState("")
+ const [issues,report]=useState<string[]>([])
  const pause=useRef(false)
  const key="cq:study:v2"
  function restore(s:Save){
-  check(s)
+  check(s);report([])
   setQueue(s.queue);setRows(s.rows);setStarted(s.started||(s.rows.length?"unknown":""))
   setDrafts(s.drafts||[]);select(0);setLesson(undefined);confirmSet(false);pick([])
   status("Відновлено. Перед продовженням перевір набір без ШІ.")
@@ -64,15 +65,23 @@ export default function Board({items}:{items:{id:number,title:string,course:numb
  },[loaded,queue,rows,started,drafts])
  async function batch(){
   if(!picked.length||!confirm("Передати умови й шаблони в OpenAI? До "+picked.length+" платних запитів на генерацію."))return
-  pause.current=false;lock(true)
+  pause.current=false;lock(true);report([])
+  let skipped=0
   try{
    for(const n of picked){
     if(pause.current)return status("Пауза")
     status("Генерація №"+n)
-    const d=await generate(n)
-    setDrafts(old=>[...old,d]);pick(old=>old.filter(v=>v!==n))
+    const result=await generate(n).catch(()=>({ok:false as const,stop:true,message:"Сервер не повернув відповідь. Перевір журнал Vercel."}))
+    if(result.ok===false){
+     report(old=>[...old,"№"+n+": "+result.message])
+     if(result.stop)return status("Зупинено. Решта вправ залишились вибраними.")
+     skipped++
+    }else{
+     setDrafts(old=>[...old,result.draft])
+    }
+    pick(old=>old.filter(v=>v!==n))
    }
-   status("Відкрий кожну чернетку й перевір приклади.")
+   status("Створено: "+(picked.length-skipped)+". Пропущено: "+skipped+". Переглянь готові чернетки.")
   }catch{status("Генерація зупинилась. Зніми вибір із проблемної вправи або повтори. Готові чернетки збережено.")}finally{lock(false)}
  }
  const cases=lesson?[codes[0],lesson.starterCode,comments(codes[0]),codes[1],codes[2]]:[]
@@ -147,6 +156,7 @@ export default function Board({items}:{items:{id:number,title:string,course:numb
  {queue.length>0&&<><button onClick={()=>{setQueue(queue.slice(0,-5));confirmSet(false)}}>Прибрати останню</button>
  <button className="p-3 mx-4 bg-indigo-700" disabled={!!drafts.length||!!id||!!picked.length} onClick={()=>run(false)}>Перевірити набір без ШІ</button></>}
  </fieldset>
+ {issues.map(issue=><p role="alert" className="text-orange-300" key={issue}>{issue}</p>)}
  <p role="status">{msg} {rows.length}/{queue.length}</p>
  {!drafts.length&&!picked.length&&!id&&ready&&remaining.length>0&&<button disabled={busy} className="bg-yellow-300 text-black p-3" onClick={()=>run(true)}>{started?"Продовжити":"Запустити"} з OpenAI (платно)</button>}
  {rows.length>0&&<>
